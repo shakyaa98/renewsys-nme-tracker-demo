@@ -1,0 +1,10 @@
+# secrets and what the server writes for itself
+.env
+data/private/
+dist/
+node_modules/
+*.tmp
+.DS_Store
+.vercel-upload/
+.vercel-b64/
+public/

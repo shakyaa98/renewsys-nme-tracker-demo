@@ -1,0 +1,23 @@
+/* ===================== Month by month CTM as a mind map (uses the .mm-* map styles) ===================== */
+.pct-card:not(.chart-card){display:grid;gap:16px}
+.pct-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}.pct-h h4{margin:0;font-size:18px;flex:1 1 320px}.pct-h h4 small{display:block;margin-top:3px;font-size:13.5px;font-weight:500;color:var(--muted)}
+.pct.mm-tree .mm-rc b{font-size:29px;letter-spacing:-.03em;white-space:nowrap}.pct .mm-rc b em{font-style:normal;font-size:.56em;font-weight:600;margin-left:2px;color:var(--ink-2)}.pct .mm-rc span{margin-top:3px;font-size:13px}.pct .mm-ric{margin:0 0 2px!important}
+.pct.mm-tree{grid-template-columns:186px minmax(0,1fr)}.pct .mx-facts{width:100%}.pct .mx-facts dd small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.pct-b{font:inherit;text-align:left;color:var(--ink);gap:3px!important}button.pct-b{cursor:pointer}button.pct-b:hover{border-color:var(--c)}button.pct-b:focus-visible{outline:2px solid var(--brand-700);outline-offset:3px}
+.pct-b .pct-v{font-size:21px!important;font-weight:700;letter-spacing:-.02em;color:var(--ink)!important;line-height:1.2}.pct-b .pct-go{color:var(--brand-700)!important;font-weight:600;margin-top:4px}.pct-b .bomchg,.pct-s .bomchg{align-self:flex-start;font-size:12px!important;font-weight:700;color:var(--warn-ink)!important;background:var(--warn-bg);border-radius:999px;padding:2px 9px}
+.pct-b > span,.pct-leaf .mm-lm span,.pct-s small{overflow-wrap:anywhere;max-width:100%}
+.pct-k{display:inline-block;width:11px;height:11px;border-radius:50%}
+.mm-leaf.pct-leaf{grid-template-columns:56px 150px 132px minmax(0,1fr) 178px;gap:16px}.mm-leaf.pct-leaf.pp{grid-template-columns:56px 158px 112px minmax(0,1fr) 160px}
+.pct-leaf .mm-open{font-size:16.5px;font-weight:700}.pct-leaf.pp .mm-open,.pct-n{font-size:15px;font-weight:600}.pct-leaf .mm-lm span{white-space:normal}
+.pct-dot{position:relative;display:block;height:18px}.pct-dot::before{content:'';position:absolute;left:0;right:0;top:7px;height:4px;border-radius:4px;background:var(--line)}
+.pct-dot i{position:absolute;top:50%}.pct-dot .av{width:2px;height:16px;margin:-8px 0 0 -1px;border-radius:2px;background:var(--muted)}.pct-dot .v{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--surface,#fff)}
+.pct-pp{display:grid;gap:2px;font-size:13.5px;line-height:1.45;color:var(--ink-2);min-width:0;overflow-wrap:anywhere}.pct-pp small,.pct-s small{font-size:12.5px;color:var(--muted)}
+.pct-pp .pp{all:unset;cursor:pointer;color:var(--brand-700);text-decoration:underline;text-underline-offset:2px;border-radius:3px}.pct-pp .pp:focus-visible{outline:2px solid var(--brand-700);outline-offset:2px}
+.pct-s{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;font-size:13.5px;min-width:0}.pct-s b{font-weight:600}.pct-s .pct-c{font-size:16.5px;font-weight:700}.pct-s .bomchg{align-self:flex-end;margin-bottom:2px}
+.pct-card .rm{border:none;background:none;padding:2px 0;color:var(--muted);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;align-self:flex-start}.pct-s .rm{align-self:flex-end}
+@media (max-width:1240px){.mm-leaf.pct-leaf,.mm-leaf.pct-leaf.pp{grid-template-columns:54px minmax(0,1fr) minmax(130px,.8fr);row-gap:6px}.pct-pp{grid-column:2/4;grid-row:2}.pct-s{grid-column:3;grid-row:1}.pct-leaf .pct-dot{grid-column:2/4;grid-row:3}}
+@container (max-width:1240px){.mm-leaf.pct-leaf,.mm-leaf.pct-leaf.pp{grid-template-columns:54px 132px 96px minmax(0,1fr) 148px;gap:14px}.pct-pp,.pct-s,.pct-leaf .pct-dot{grid-column:auto;grid-row:auto}}
+@container (max-width:1060px){.mm-leaf.pct-leaf,.mm-leaf.pct-leaf.pp{grid-template-columns:54px minmax(0,1fr) minmax(120px,.8fr);row-gap:6px}.pct-pp{grid-column:2/4;grid-row:2}.pct-s{grid-column:3;grid-row:1}.pct-leaf .pct-dot{grid-column:2/4;grid-row:3}}
+@container (max-width:1240px){.pct.mm-tree{grid-template-columns:182px minmax(0,1fr);column-gap:30px}.pct .mm-br{grid-template-columns:166px minmax(0,1fr);column-gap:34px}}
+@media (max-width:900px){.pct.mm-tree,.pct .mm-br{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.pct .mx-root{align-items:center}.pct .mx-facts{width:100%;max-width:320px}}

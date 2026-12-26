@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Test request memo from Material Evaluation, version 1",
+  "description": "Body of POST /_internal/evaluation-requests. New optional fields may appear within version 1: ignore what you don't know.",
+  "type": "object",
+  "required": ["version", "source", "key", "fingerprint", "createdAt", "title", "requestedBy", "evaluation", "plan", "text"],
+  "properties": {
+    "version": { "const": 1 },
+    "source": { "const": "nme" },
+    "key": { "type": "string", "pattern": "^[A-Za-z0-9-]{3,60}$", "description": "Unique per request, e.g. NME-26-27-001, or NME-26-27-001-R2 when raised again after the lab deleted the first. Same key: same request." },
+    "fingerprint": { "type": "string", "maxLength": 40, "description": "Store it and return it unchanged." },
+    "dryRun": { "type": "boolean", "description": "true: check the memo and answer, but raise nothing." },
+    "createdAt": { "type": "string", "description": "ISO 8601 with +05:30" },
+    "title": { "type": "string", "maxLength": 240 },
+    "requestedBy": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "email": { "type": "string" }, "labUser": { "type": "string", "description": "the lab dashboard's own user, from x-lab-user" }, "department": { "type": "string" } } },
+    "evaluation": {
+      "type": "object",
+      "required": ["item", "bomItem", "vendor", "changeType", "change", "productClass", "samples", "samplesReceived", "dispatchTo"],
+      "properties": {
+        "item": { "type": "string", "maxLength": 120 }, "bomItem": { "type": "string", "maxLength": 80 }, "vendor": { "type": "string", "maxLength": 80 },
+        "changeType": { "enum": ["Existing vendor, new spec", "New vendor, same spec", "New vendor, new spec"] }, "change": { "type": "string", "maxLength": 200 },
+        "productClass": { "enum": ["G12R", "M10R", "Both"] }, "samples": { "type": "string", "maxLength": 80 }, "samplesReceived": { "type": "string", "format": "date" },
+        "dispatchTo": { "enum": ["SolA", "SolB"] }, "resultsNeededBy": { "type": ["string", "null"], "format": "date" }, "note": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "required": ["document", "revision", "matrixRow", "testSamples", "totalDays", "tests"],
+      "properties": {
+        "document": { "type": "string" }, "revision": { "type": "string" }, "matrixRow": { "type": "string" }, "testSamples": { "type": "integer" }, "totalDays": { "type": "integer" },
+        "tests": {
+          "type": "array", "minItems": 1, "maxItems": 60,
+          "items": {
+            "type": "object", "required": ["no", "name", "samples", "days"],
+            "properties": {
+              "no": { "type": "integer" }, "name": { "type": "string" },
+              "labCode": { "type": ["string", "null"], "description": "TC, DH, HF, UV, PID, LETID, HS, MLT or HAIL where the name leaves no doubt, otherwise null. Never drop a test because it has no code." },
+              "samples": { "type": ["integer", "null"], "description": "null: the same samples as test sharesSamplesWithNo" }, "sharesSamplesWithNo": { "type": "integer" },
+              "days": { "type": ["integer", "null"], "description": "null: runs within the days of test sharesDaysWithNo" }, "sharesDaysWithNo": { "type": "integer" }
+            }
+          }
+        }
+      }
+    },
+    "text": { "type": "string", "description": "The whole memo as plain text. Put it in the request's remarks, so nothing is lost where the form has no field for something." }
+  }
+}

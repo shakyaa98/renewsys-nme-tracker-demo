@@ -1,0 +1,75 @@
+// ===================== Excel and Word files, made in the page =====================
+// xlsxFile builds a workbook; docxFill writes into the company's own format files, so header, logo, document number and
+// revision stay as issued. No library and no server round trip.
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+async function zipBytes(files) {   // files: [[name, string | Uint8Array]]
+  const te = new TextEncoder(), parts = [], dir = []; let at = 0; const push = (b) => { parts.push(b); at += b.length; }, d = new Date(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const pack = async (u) => { try { return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch { return null; } };
+  for (const [name, data] of files) {
+    const raw = typeof data === 'string' ? te.encode(data) : data, z = await pack(raw), use = z && z.length < raw.length ? z : raw, n = te.encode(name), h = new DataView(new ArrayBuffer(30)), crc = crc32(raw), m = use === raw ? 0 : 8;
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, m, 2], [10, tm, 2], [12, dt, 2], [14, crc, 4], [18, use.length, 4], [22, raw.length, 4], [26, n.length, 2], [28, 0, 2]].forEach(([o, v, s]) => (s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true)));
+    dir.push({ n, crc, m, z: use.length, r: raw.length, at }); push(new Uint8Array(h.buffer)); push(n); push(use);
+  }
+  const start = at;
+  for (const f of dir) { const h = new DataView(new ArrayBuffer(46)); [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, f.m, 2], [12, tm, 2], [14, dt, 2], [16, f.crc, 4], [20, f.z, 4], [24, f.r, 4], [28, f.n.length, 2], [42, f.at, 4]].forEach(([o, v, s]) => (s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true))); push(new Uint8Array(h.buffer)); push(f.n); }
+  const e = new DataView(new ArrayBuffer(22)); [[0, 0x06054b50, 4], [8, dir.length, 2], [10, dir.length, 2], [12, at - start, 4], [16, start, 4]].forEach(([o, v, s]) => (s === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true))); push(new Uint8Array(e.buffer));
+  const out = new Uint8Array(at); let p = 0; for (const b of parts) { out.set(b, p); p += b.length; } return out;
+}
+const xEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+// Styles: 0 text, 1 heading, 2 title, 3 whole number, 4 one decimal, 5 two decimals, 6 percent, 7 date, 8 input (yellow), 9 input percent, 10 note, 11 wrapped text, 12 group heading, 13 three decimals input
+const XS = { t: 0, h: 1, title: 2, n: 3, n1: 4, n2: 5, p: 6, d: 7, in: 8, inp: 9, note: 10, w: 11, g: 12, in3: 13 };
+const xlCol = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
+const xlDate = (iso) => Math.round((Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5);
+// sheets: [{ name, cols: [width], rows: [[cell]], freeze: [cols, rows], filter: 'A5:K20', merge: [], lists: [[range, 'a,b']], land }]; cell: value, or { v, s, f }
+async function xlsxFile(sheets) {
+  const cell = (c, r, i) => {
+    if (c === null || c === undefined || c === '') return ''; const o = typeof c === 'object' ? c : { v: c }, ref = `${xlCol(i)}${r}`; let v = o.v, s = XS[o.s] ?? (typeof v === 'number' ? 5 : 0);
+    if (o.f) return `<c r="${ref}" s="${s}"><f>${xEsc(o.f)}</f>${v === undefined ? '' : `<v>${v}</v>`}</c>`;
+    if (v === null || v === undefined || v === '') return `<c r="${ref}" s="${s}"/>`; if (typeof v === 'number') return Number.isFinite(v) ? `<c r="${ref}" s="${s}"><v>${v}</v></c>` : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v) && (o.s === 'd' || !o.s)) return `<c r="${ref}" s="7"><v>${xlDate(v)}</v></c>`;
+    return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xEsc(v)}</t></is></c>`;
+  };
+  const ws = sheets.map((S0, k) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"${k ? '' : ' tabSelected="1"'}>${S0.freeze ? `<pane${S0.freeze[0] ? ` xSplit="${S0.freeze[0]}"` : ''}${S0.freeze[1] ? ` ySplit="${S0.freeze[1]}"` : ''} topLeftCell="${xlCol(S0.freeze[0])}${S0.freeze[1] + 1}" activePane="${S0.freeze[0] && S0.freeze[1] ? 'bottomRight' : S0.freeze[1] ? 'bottomLeft' : 'topRight'}" state="frozen"/>` : ''}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${S0.cols ? `<cols>${S0.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : ''}<sheetData>${S0.rows.map((r, i) => (r && r.length ? `<row r="${i + 1}"${r.h ? ` ht="${r.h}" customHeight="1"` : ''}>${r.map((c, j) => cell(c, i + 1, j)).join('')}</row>` : '')).join('')}</sheetData>${S0.filter ? `<autoFilter ref="${S0.filter}"/>` : ''}${S0.merge && S0.merge.length ? `<mergeCells count="${S0.merge.length}">${S0.merge.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${S0.lists && S0.lists.length ? `<dataValidations count="${S0.lists.length}">${S0.lists.map(([ref, l]) => `<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="${ref}"><formula1>${xEsc(l[0] === '=' ? l.slice(1) : `"${l}"`)}</formula1></dataValidation>`).join('')}</dataValidations>` : ''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${S0.land === false ? 'portrait' : 'landscape'}" fitToHeight="0"/></worksheet>`);
+  const fonts = ['<font><sz val="10"/><color rgb="FF0B1F2A"/><name val="Arial"/></font>', '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>', '<font><b/><sz val="14"/><color rgb="FF0B1F2A"/><name val="Arial"/></font>', '<font><i/><sz val="9"/><color rgb="FF5E707B"/><name val="Arial"/></font>', '<font><sz val="10"/><color rgb="FF0000FF"/><name val="Arial"/></font>', '<font><b/><sz val="10"/><color rgb="FF0B1F2A"/><name val="Arial"/></font>'];
+  const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>', '<fill><patternFill patternType="solid"><fgColor rgb="FF005A87"/></patternFill></fill>', '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFBE0"/></patternFill></fill>', '<fill><patternFill patternType="solid"><fgColor rgb="FFDCEFF8"/></patternFill></fill>'];
+  const xf = (n, f, fi, b, al = '') => `<xf numFmtId="${n}" fontId="${f}" fillId="${fi}" borderId="${b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${al ? ` applyAlignment="1">${al}</xf>` : '/>'}`, top = '<alignment vertical="top"/>';
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="dd\\ mmm\\ yyyy"/><numFmt numFmtId="166" formatCode="0.0##"/></numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFD9E2E8"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14">${[xf(0, 0, 0, 1, top), xf(0, 1, 2, 1, '<alignment vertical="center" wrapText="1"/>'), xf(0, 2, 0, 0), xf(3, 0, 0, 1, top), xf(164, 0, 0, 1, top), xf(2, 0, 0, 1, top), xf(10, 0, 0, 1, top), xf(165, 0, 0, 1, '<alignment horizontal="left" vertical="top"/>'), xf(0, 4, 3, 1, top), xf(10, 4, 3, 1, top), xf(0, 3, 0, 0), xf(0, 0, 0, 1, '<alignment vertical="top" wrapText="1"/>'), xf(0, 5, 4, 1, '<alignment horizontal="center" vertical="center"/>'), xf(166, 4, 3, 1, top)].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return zipBytes([
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${ws.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xEsc(s.name.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${sheets.some((s) => s.filter) ? `<definedNames>${sheets.map((s, i) => (s.filter ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xEsc(s.name.slice(0, 31))}'!${s.filter.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2')}</definedName>` : '')).join('')}</definedNames>` : ''}<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${ws.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${ws.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', styles], ...ws.map((x, i) => [`xl/worksheets/sheet${i + 1}.xml`, x]),
+  ]);
+}
+const XLSX_T = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', DOCX_T = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const fileSafe = (s) => String(s).replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, '_').slice(0, 90);
+
+// ---------- Word: filling a format file ----------
+const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+async function docxOpen(buf) {
+  const z = await unzipBrowser(buf), names = z.names, files = []; for (const n of names) files.push([n, await z.bytes(n)]);
+  const i = files.findIndex(([n]) => n === 'word/document.xml'); if (i < 0) throw new Error('not a Word document');
+  const x = new DOMParser().parseFromString(new TextDecoder().decode(files[i][1]), 'application/xml'); if (x.querySelector('parsererror')) throw new Error('the Word file could not be read');
+  return { x, tables: () => [...x.documentElement.getElementsByTagNameNS(W_NS, 'body')[0].children].filter((e) => e.localName === 'tbl' && e.namespaceURI === W_NS), paras: () => [...x.documentElement.getElementsByTagNameNS(W_NS, 'body')[0].children].filter((e) => e.localName === 'p'), save() { files[i][1] = new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${new XMLSerializer().serializeToString(x.documentElement)}`); return zipBytes(files); } };
+}
+const wKids = (e, n) => [...e.children].filter((c) => c.localName === n && c.namespaceURI === W_NS);
+const wText = (e) => [...e.getElementsByTagNameNS(W_NS, 't')].map((t) => t.textContent).join('');
+const wCell = (tbl, r, c) => { const tr = wKids(tbl, 'tr')[r]; return tr ? wKids(tr, 'tc')[c] : null; };
+function wRun(doc, text, like, bold) {   // a run in the look of the text around it, one line per line of the entry
+  const r = doc.createElementNS(W_NS, 'w:r'), rp = doc.createElementNS(W_NS, 'w:rPr'); if (like) [...like.children].forEach((c) => { if (!['b', 'bCs', 'u'].includes(c.localName)) rp.appendChild(c.cloneNode(true)); });
+  if (bold) rp.insertBefore(doc.createElementNS(W_NS, 'w:b'), [...rp.children].find((c) => !['rStyle', 'rFonts'].includes(c.localName)) || null); r.appendChild(rp);
+  String(text).split('\n').forEach((l, i) => { if (i) r.appendChild(doc.createElementNS(W_NS, 'w:br')); const t = doc.createElementNS(W_NS, 'w:t'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve'); t.textContent = l; r.appendChild(t); }); return r;
+}
+const wLook = (p, tbl) => { const own = p.getElementsByTagNameNS(W_NS, 'rPr')[0]; return own || (tbl && [...tbl.getElementsByTagNameNS(W_NS, 'rPr')][0]) || null; };
+function wPut(tc, text) {   // the entry goes into the cell's empty space; the blank lines meant for handwriting go
+  if (!tc || !String(text || '').trim()) return; const doc = tc.ownerDocument, ps = wKids(tc, 'p'), empty = ps.filter((p) => !wText(p).trim());
+  let p = empty[0]; if (!p) { p = ps[ps.length - 1].cloneNode(false); tc.appendChild(p); } wKids(p, 'r').forEach((r) => r.remove()); p.appendChild(wRun(doc, text, wLook(p))); empty.slice(1).forEach((q) => { if (wKids(tc, 'p').length > 1) q.remove(); });
+}
+function wAfter(el, label, text) {   // “Label:” followed by the entry, in the same line
+  if (!el || !String(text || '').trim()) return; const doc = el.ownerDocument, p = (el.localName === 'p' ? [el] : wKids(el, 'p')).find((q) => wText(q).includes(label)); if (!p) return;
+  const runs = [...p.getElementsByTagNameNS(W_NS, 'r')]; let at = null, seen = ''; for (const r of runs) { const was = seen; seen += wText(r); if (was.length < seen.length && seen.includes(label)) { at = r; break; } } if (!at) return;
+  const ts = [...at.getElementsByTagNameNS(W_NS, 't')], full = ts.map((t) => t.textContent).join(''), i = full.indexOf(label), cut = i >= 0 ? i + label.length : full.length, rest = full.slice(cut); ts.forEach((t, k) => { t.textContent = k ? '' : full.slice(0, cut); });
+  const n = wRun(doc, ` ${text}`, at.getElementsByTagNameNS(W_NS, 'rPr')[0]); at.after(n); if (rest.trim()) n.after(wRun(doc, rest.replace(/^ +/, '   '), at.getElementsByTagNameNS(W_NS, 'rPr')[0]));
+}

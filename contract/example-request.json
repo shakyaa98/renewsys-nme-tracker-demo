@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "source": "nme",
+  "key": "NME-26-27-001",
+  "createdAt": "2027-01-05T10:15:00+05:30",
+  "title": "NME test request: Rear glass 2.0 mm, heat-strengthened (Example Glass Co)",
+  "requestedBy": {
+    "name": "Example Person",
+    "email": "example.person@example.com",
+    "labUser": "example.person",
+    "department": "Department of Innovations"
+  },
+  "evaluation": {
+    "item": "Rear glass 2.0 mm, heat-strengthened",
+    "bomItem": "Tempered glass",
+    "vendor": "Example Glass Co",
+    "changeType": "New vendor, same spec",
+    "change": "Second source for the current rear glass",
+    "productClass": "G12R",
+    "samples": "10 sheets, lot EX-001",
+    "samplesReceived": "2027-01-05",
+    "dispatchTo": "SolA",
+    "resultsNeededBy": "2027-02-01",
+    "note": ""
+  },
+  "plan": {
+    "document": "PLAN-01",
+    "revision": "Rev 05",
+    "matrixRow": "T.Glass",
+    "testSamples": 4,
+    "totalDays": 2,
+    "tests": [
+      {
+        "no": 1,
+        "name": "Visual inspection",
+        "labCode": null,
+        "samples": 1,
+        "days": 1
+      },
+      {
+        "no": 2,
+        "name": "Dimensional check",
+        "labCode": null,
+        "samples": null,
+        "days": null,
+        "sharesSamplesWithNo": 1,
+        "sharesDaysWithNo": 1
+      },
+      {
+        "no": 3,
+        "name": "CMLT (SMLT + DMLT)",
+        "labCode": "MLT",
+        "samples": 1,
+        "days": 2
+      },
+      {
+        "no": 4,
+        "name": "Hail",
+        "labCode": "HAIL",
+        "samples": 1,
+        "days": 2
+      },
+      {
+        "no": 5,
+        "name": "Peel strength: JB–glass, JB–connector, JB solder",
+        "labCode": null,
+        "samples": 1,
+        "days": 1
+      }
+    ]
+  },
+  "text": "TEST REQUEST\nTo: Example Lab\nFrom: Example Person, Department of Innovations\nDate: 5 Jan 2027\nEvaluation: NME-26-27-001\n\nItem: Rear glass 2.0 mm, heat-strengthened\nBOM item: Tempered glass\nVendor: Example Glass Co\nChange type: New vendor, same spec\nWhat changes: Second source for the current rear glass\nProduct class: G12R\nSamples: 10 sheets, lot EX-001\nSamples received: 5 Jan 2027\nMaterial dispatched to: SolA, North\nResults needed by: 1 Feb 2027\n\nTests requested (5), as in PLAN-01 Rev 05, matrix row \"T.Glass\":\n1. Visual inspection | samples: 1 | days: 1\n2. Dimensional check | samples: same as test 1 | days: with test 1\n3. CMLT (SMLT + DMLT) | samples: 1 | days: 2\n4. Hail | samples: 1 | days: 2\n5. Peel strength: JB–glass, JB–connector, JB solder | samples: 1 | days: 1\nTest samples in all: 4. Complete qualification: 2 days.",
+  "fingerprint": "5f1c0e6b7a2d4c3f9e10",
+  "dryRun": false
+}
