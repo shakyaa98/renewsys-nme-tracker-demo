@@ -1,6 +1,6 @@
 {
   "name": "renewsys-nme-tracker-demo",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "description": "Example Solar New Material Evaluation & BOM Revision Tracker, self-hosted (localhost:8000 or Vercel) with Example Solar sign-in",
   "private": true,
   "type": "module",
@@ -11,12 +11,13 @@
     "start": "node server/server.mjs",
     "passwords": "node scripts/passwords.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node test/engine.mjs && node test/smoke.mjs",
+    "test": "node test/engine.mjs && node test/smoke.mjs && node test/phone.mjs",
     "ctm-default": "node scripts/ctm-default.mjs",
     "test:engine": "node test/engine.mjs",
     "test:lab": "node test/lab.mjs",
     "test:merge": "node test/merge.mjs",
     "build:lab": "node scripts/build-lab.mjs",
-    "import": "node scripts/import-saved.mjs"
+    "import": "node scripts/import-saved.mjs",
+    "test:phone": "node test/phone.mjs"
   }
 }

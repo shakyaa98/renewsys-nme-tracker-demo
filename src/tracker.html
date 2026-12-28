@@ -1810,7 +1810,7 @@ function jumpTo(h) {
   else if (kind === 'mx') { if (typeof renderMxTree === 'function' && S.mxMode === 'tree') { S.mxk = MATRIX[key] ? key : 'ALL'; MXT.pop = true; renderMxTree(); } setView('mx'); }
   else if (kind === 'std') { S.kcat = 'ALL'; S.kmat = 'ALL'; S.bis = false; $('#f-bis').checked = false; renderKb(); setView('kb'); }
   requestAnimationFrame(() => {
-    const el = [...document.querySelectorAll(`[data-find="${CSS.escape(h.id)}"]`)].find((x) => x.offsetParent !== null); if (!el) return;
+    const el = [...document.querySelectorAll(`[data-find="${CSS.escape(h.id)}"]`)].find((x) => x.offsetParent !== null || (window.__LX_SHOW__ && window.__LX_SHOW__(x))); if (!el) return;
     document.querySelectorAll('.found').forEach((x) => x.classList.remove('found')); unmark();
     const tb = $('.topbar').offsetHeight + (getComputedStyle($('.views')).position === 'sticky' ? $('.views').offsetHeight : 0);
     const y = el.getBoundingClientRect().top + window.scrollY - tb - Math.max(16, (window.innerHeight - tb - el.offsetHeight) / 2);

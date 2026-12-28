@@ -38,7 +38,7 @@ function findMore(q) {
 function goPP(pp) {
   document.querySelector('#vt-npd').click(); S.npd = 'ctm'; renderNpd(); const r = pp && bnRows().find((x) => x.pp === pp);
   if (r) Object.assign(BN, { src: 'book', ff: r.ff, pp, from: '', to: '', target: 0 }); renderPc();
-  const e = $('#bn-root'); if (e) window.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + scrollY - $('.topbar').offsetHeight - 80), behavior: 'auto' });
+  const e = $('#bn-root'); if (e && window.__LX_SHOW__) window.__LX_SHOW__(e); if (e) window.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + scrollY - $('.topbar').offsetHeight - 80), behavior: 'auto' });
 }
 function goTo(id) {
   const [kind, ...rest] = id.split(':'), key = rest.join(':'), [w, x, y] = key.split('|');

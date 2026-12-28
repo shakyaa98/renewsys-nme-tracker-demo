@@ -137,7 +137,17 @@ function roadmapProj(w, x, y) {   // a CIP project: its own pin
   return `<g class="rd-pin" data-gows="${w.id}" tabindex="0" role="button" aria-label="${esc(`CIP ${w.lbl}. ${w.t} (${w.prog.name}): ${npStage(w)}, ${Math.round(share * 100)} % of its tollgates passed`)}">
       ${roadRing(x, y, 24, w.prog.col, ...roadProg([w]), w.lbl, 23)}${roadLines(x, y + 54, lines)}</g>`;
 }
+// On a phone the road runs downwards: one station per line, its ring on the road and its words beside it.
+function roadPhone(kind) {
+  const progs = NPD.filter((p) => p.kind === kind), L = ROAD_LANES.find((x) => x.kind === kind), nProj = progs.reduce((a, p) => a + p.ws.length, 0);
+  const ring = (ws, col, num) => `<svg viewBox="0 0 76 76" width="58" height="58" aria-hidden="true">${roadRing(38, 38, 29, col, ...roadProg(ws), num, 27)}</svg>`;
+  const items = kind === 'npd' ? progs.map((p) => { const wl = p.ws.map((w0) => ({ ...w0, prog: p })), many = wl.length > 1; return `<li><button type="button" class="rp" data-goprog="${p.id}">${ring(wl, p.col, p.lbl)}<span><b>${esc(p.name)}</b>${many ? wl.map((w) => `<small>${esc(`${w.lbl}  ${w.t}`)}</small>`).join('') : `<small>${esc(npStage(wl[0]))}</small>`}</span></button></li>`; })
+    : progs.flatMap((p) => p.ws.map((w0, i) => { const w = { ...w0, prog: p }; return `<li>${i === 0 && p.ws.length > 1 ? `<em style="color:${p.col}">${esc(`${p.name}, ${p.lbl}`)}</em>` : ''}<button type="button" class="rp" data-gows="${w.id}">${ring([w], p.col, w.lbl)}<span><b>${esc(w.t)}</b><small>${esc(npStage(w))}</small></span></button></li>`; }));
+  return `<div class="np-hero np-road"><div class="rp-h"><b>${L.tag}</b><span>${esc(L.title)}<small>${esc(L.sub)} · ${kind === 'npd' ? `${progs.length} programmes, ${nProj} projects` : `${nProj} projects in ${progs.length} programmes`}</small></span></div><ol>${items.join('')}</ol>
+    <div class="np-key"><b>FY ${esc(curFY())}</b><span><i class="k1"></i>Stage passed</span><span><i class="k2"></i>In this stage now</span><span><i class="k3"></i>To come</span></div></div>`;
+}
 function roadSvg(kind) {
+  if (window.__LX_DEV__ && window.__LX_DEV__.phone) return roadPhone(kind);
   const W = 1200, X0 = 290, X1 = 1186, TOP = kind === 'npd' ? 46 : 62, XA = 372, XB = 1112;
   const lanes = ROAD_LANES.filter((L) => L.kind === kind).map((L) => {
     const y = TOP, progs = NPD.filter((p) => p.kind === L.kind);

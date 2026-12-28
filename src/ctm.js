@@ -108,6 +108,9 @@ const storeErr = () => {
 };
 
 // ---------- numbers ----------
+// The width to draw a chart at: the full drawing, or on a phone (src/lab/phone.js) the room there really is, so its labels
+// keep their size instead of shrinking with the picture.
+const vizW = (w, pad = 54) => (window.__LX_DEV__ && window.__LX_DEV__.phone ? Math.max(270, Math.min(w, window.innerWidth - pad)) : w);
 const f2 = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '–');
 const sgn = (x, d = 2) => (!Number.isFinite(x) ? '–' : `${x > 0 ? '+' : x < 0 ? '−' : '±'}${Math.abs(x).toFixed(d)}`);
 const pctS = (x, d = 2) => (Number.isFinite(x) ? `${(x * 100).toFixed(d)} %` : '–');
@@ -412,7 +415,7 @@ function wrap2(t, max) {
   return lines.map((l) => (l.length > max + 2 ? `${l.slice(0, max - 1)}…` : l)).map((l) => l.replace(/ … …$/, ' …'));
 }
 function consolidatedSvg(doc, rs) {
-  const W = 1100, H = 350, ml = 58, mr = 16, mt = 46, mb = 72, pw = W - ml - mr, ph = H - mt - mb, n = rs.length;
+  const n = rs.length, fit = vizW(1100, 86), nar = fit < 700, W = nar ? Math.max(fit, 62 + n * 96) : 1100, H = 350, ml = nar ? 46 : 58, mr = 16, mt = 46, mb = 72, pw = W - ml - mr, ph = H - mt - mb;
   const vals = rs.flatMap((x) => [x.res.pmod, x.meas ? x.meas.p : null]).filter(Number.isFinite);
   const mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max(2, (mx - mn) * 0.8);
   const st0 = niceStep(mx - mn + 2 * pad, 5), lo = Math.floor((mn - pad) / st0) * st0, hi = Math.ceil((mx + pad * 0.6) / st0) * st0;
@@ -430,13 +433,23 @@ function consolidatedSvg(doc, rs) {
     if (x.meas) { const my = y(x.meas.p); g += `<path d="M${cx},${my - 6} l6,6 l-6,6 l-6,-6 Z" fill="var(--ink)" stroke="#fff" stroke-width="2"/>`; }
     g += `<rect class="hit" x="${ml + band * i}" y="${mt - 30}" width="${band}" height="${ph + 30 + 40}" tabindex="0" ${tipAttr([name + (x.ctl ? ' (control)' : ''), `Expected module power: ${f2(x.res.pmod)} W`, `CTM: ${pctS(x.res.ctm)} · cells ${f2(x.res.cellSum)} W`, x.ctl ? '' : `Against control: ${sgn(d)} W, ${sgn((x.res.ctm - ctl.res.ctm) * 100)} pp CTM`, x.meas ? `Measured: ${f2(x.meas.p)} W${x.meas.n ? ` (n=${x.meas.n})` : ''} · CTM ${pctS(x.meas.ctm)}` : ''])}><title>${esc(name)}</title></rect>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Module power and CTM by case">${g}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}"${nar ? ` style="min-width:${W}px"` : ''} role="img" aria-label="Module power and CTM by case">${g}</svg>`;
 }
 function wfDomain(rs) {
   let mn = Infinity, mx = -Infinity;
   for (const x of rs) { let run = x.res.cellSum; mn = Math.min(mn, run); mx = Math.max(mx, run); for (const s of x.res.steps) { run += s.dW; mn = Math.min(mn, run); mx = Math.max(mx, run); } }
   const pad = Math.max(1, (mx - mn) * 0.12), st = niceStep(mx - mn + 2 * pad, 5);
   return { lo: Math.floor((mn - pad) / st) * st, hi: Math.ceil((mx + pad) / st) * st };
+}
+// The same waterfall lying down, one row per step: on a phone the names stay readable and nothing is turned sideways.
+function waterfallRows(bars, dom, col) {
+  const W = vizW(560, 86), RH = 24, x0 = Math.min(128, W * 0.36), x1 = W - 56, H = bars.length * RH + 6, X = (v) => x0 + ((v - dom.lo) / (dom.hi - dom.lo)) * (x1 - x0);
+  const g = bars.map((b, i) => {
+    const y = 3 + i * RH, a = X(Math.min(b.a, b.b)), z = X(Math.max(b.a, b.b)), tot = b.t === 'total', lab = tot ? f2(b.v, 1) : Math.abs(b.v) < 0.05 ? '0' : sgn(b.v, 1);
+    return `<text x="0" y="${y + 16}" font-size="12"${tot ? ' font-weight="700"' : ''} fill="var(--ink-2)">${esc(b.l)}</text><rect x="${a.toFixed(1)}" y="${y + 4}" width="${Math.max(1.5, z - a).toFixed(1)}" height="${RH - 8}" rx="2" fill="${col[b.t]}"/>${i < bars.length - 1 ? `<line x1="${X(b.b).toFixed(1)}" x2="${X(b.b).toFixed(1)}" y1="${y + RH - 4}" y2="${y + RH + 4}" stroke="var(--c-axis)"/>` : ''}<text x="${W}" y="${y + 16}" text-anchor="end" font-size="12" font-weight="${tot ? 700 : 500}" fill="var(--ink)">${lab}${tot ? ' W' : ''}</text>
+      <rect class="hit" x="0" y="${y}" width="${W}" height="${RH}" ${tipAttr([b.full, tot ? `${f2(b.v)} W` : `${sgn(b.v, 3)} W${b.k ? ` (k = ${b.k.toFixed(6)})` : ''}`, b.c != null && Math.abs(b.c) >= 0.0005 ? `Against control: ${sgn(b.c, 3)} W` : ''])}/>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="CTM waterfall from cell power to module power">${g}</svg>`;
 }
 function waterfallSvg(x, dom, ctl) {
   const W = 560, H = 300, ml = 46, mr = 8, mt = 18, mb = 78, pw = W - ml - mr, ph = H - mt - mb;
@@ -447,6 +460,7 @@ function waterfallSvg(x, dom, ctl) {
   bars.push({ t: 'total', l: 'Module', full: 'Module power', a: dom.lo, b: x.res.pmod, v: x.res.pmod });
   const y = (v) => mt + ph - ((v - dom.lo) / (dom.hi - dom.lo)) * ph, band = pw / bars.length, bw = Math.max(8, band * 0.62);
   const col = { total: 'var(--c-total)', gain: 'var(--c-gain)', loss: 'var(--c-loss)', cmp: 'var(--c-cmp)' };
+  if (vizW(560, 86) < 460) return waterfallRows(bars, dom, col);
   const tk = ticksOf(dom.lo, dom.hi, 5);
   let g = tk.out.map((v) => `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--c-grid)"/><text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--c-axis)">${+v.toFixed(1)}</text>`).join('');
   g += `<text x="${ml - 40}" y="${mt - 6}" font-size="10.5" fill="var(--c-axis)">W</text>`;
@@ -579,13 +593,13 @@ function renderPc() {
     ${typeof PCT !== 'undefined' && PCT && typeof DCTM_READY !== 'undefined' && DCTM_READY ? pctCard(inR, by, table, fy === 'ALL' ? 'All months' : `FY ${fy}`) : `<div class="chart-card"><h4>Month by month</h4>${table}</div>`}`;
 }
 function pcChart(months, lines, by) {
-  const W = 1100, H = 320, ml = 54, mr = 64, mt = 20, mb = 36, pw = W - ml - mr, ph = H - mt - mb;
+  const W = vizW(1100), nar = W < 700, H = nar ? 250 : 320, ml = nar ? 48 : 54, mr = nar ? 46 : 64, mt = nar ? 14 : 20, mb = 36, pw = W - ml - mr, ph = H - mt - mb;
   const vals = months.flatMap((m) => lines.map((l) => by(l, m)).filter(Boolean).map((p) => +p.ctm));
   const mn = Math.min(...vals), mx = Math.max(...vals), pad = Math.max(0.002, (mx - mn) * 0.15), st = niceStep(mx - mn + 2 * pad, 5);
   const lo = Math.floor((mn - pad) / st) * st, hi = Math.ceil((mx + pad) / st) * st, band = pw / months.length;
   const x = (i) => ml + band * (i + 0.5), y = (v) => mt + ph - ((v - lo) / (hi - lo)) * ph;
   let g = ticksOf(lo, hi, 5).out.map((v) => `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--c-grid)"/><text x="${ml - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--c-axis)">${(v * 100).toFixed(st * 100 < 0.1 ? 2 : 1)} %</text>`).join('');
-  const every = Math.ceil(months.length / 14);
+  const every = Math.ceil(months.length / (nar ? 5 : 14));
   months.forEach((m, i) => { if (i % every === 0) g += `<text x="${x(i)}" y="${H - mb + 18}" text-anchor="middle" font-size="11" fill="var(--c-axis)">${monLabel(m)}</text>`; });
   for (const l of lines) {
     let d = '', pen = false;

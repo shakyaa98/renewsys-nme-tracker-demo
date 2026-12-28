@@ -44,7 +44,7 @@ function pctAll(L, period) {
       ${pctFacts([['Period', esc(period)], ['Line-months', all.length], ['PPs', pps.size], q ? ['Modules tested', nIN(q)] : null, pctW(all) != null ? ['Weighted by modules', pctS(pctW(all))] : null, ['Highest', at(sorted[sorted.length - 1])], ['Lowest', at(sorted[0])]])}</div>
     <div class="mm-branches">${L.map((x, gi) => { const avg = pctAvg(x.ms), mq = x.ms.reduce((a, m) => a + (m.a ? m.a.q : 0), 0); return `<div class="mm-br">
       <button type="button" class="mm-sup mx-sup pct-b" data-pct="${x.l}" data-wire="root" data-n="${mq || x.ms.length}" data-sup="${gi}" style="--c:${PC_COL[x.l]};--d:${gi}" aria-label="${esc(`${x.l}: average CTM ${pctS(avg)} over ${plural(x.ms.length, 'month')}. Show it PP by PP.`)}"><b>${x.l}</b><span class="pct-v">${pctS(avg)}</span><span>average of ${plural(x.ms.length, 'month')}</span>${mq ? `<span>${nIN(mq)} modules</span>` : ''}<span class="pct-go">See its PPs</span></button>
-      <div class="mm-leaves">${x.ms.map((m) => pctMonthLeaf(m, x, gi, n++, sc, avg)).join('')}</div></div>`; }).join('')}</div></div>`;
+      <div class="mm-leaves">${x.ms.map((m) => pctMonthLeaf(m, x, gi, n++, sc, avg)).join('')}</div>${x.ms.length > 3 ? `<button type="button" class="ph-more">Show all ${x.ms.length} months of ${x.l}</button>` : ''}</div>`; }).join('')}</div></div>`;
 }
 function pctMonthLeaf(x, L, gi, i, sc, avg) {
   const mk = x.a ? [...x.a.mk] : [];
@@ -93,7 +93,7 @@ function pctMount() {
   if (typeof ResizeObserver === 'function') { PCT.ro = new ResizeObserver(wire); PCT.ro.observe(mm); } wire();
   if (PCT.at) { const el = mm.querySelector(`[data-pctat="${PCT.at}"]`); PCT.at = ''; if (el) pctTo(el); }
 }
-function pctTo(el) { const v = $('.views'), t = $('.topbar'), off = (getComputedStyle(t).position === 'static' ? 0 : t.offsetHeight) + (getComputedStyle(v).position === 'sticky' ? v.offsetHeight : 0); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off - 14), behavior: 'auto' }); }
+function pctTo(el) { if (window.__LX_SHOW__) window.__LX_SHOW__(el); const v = $('.views'), t = $('.topbar'), off = (getComputedStyle(t).position === 'static' ? 0 : t.offsetHeight) + (getComputedStyle(v).position === 'sticky' ? v.offsetHeight : 0); window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off - 14), behavior: 'auto' }); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('#pct-card [data-pct], #pct-card [data-pctmode]'); if (!b) return;
   if (b.dataset.pctmode) { PCT.mode = b.dataset.pctmode; PCT.pop = true; try { localStorage.setItem('nmeTracker.pcMode.v1', PCT.mode); } catch {} renderPc(); const f = $(`#pct-card [data-pctmode="${PCT.mode}"]`); if (f) f.focus({ preventScroll: true }); return; }

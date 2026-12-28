@@ -2,6 +2,7 @@
 
 | Version | Date | What came with it |
 |---|---|---|
+| 1.26 | 28 Dec 2026 | Phone layout for iPhone and Android, upright and sideways |
 | 1.25 | 26 Dec 2026 | CTM engine can be updated from a revised Excel workbook |
 | 1.24 | 26 Dec 2026 | Predictions per production order, BOM import, cost beside the bins, action list, Word and Excel export |
 | 1.23 | 26 Dec 2026 | Field-by-field saving, change history, named approvers |

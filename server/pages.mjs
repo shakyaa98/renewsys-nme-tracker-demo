@@ -46,6 +46,8 @@ const F = {
   font: path.join(ROOT, 'web', 'assets', 'anek-latin.woff2'),
   labCss: path.join(ROOT, 'src', 'lab', 'lab.css'),
   labShell: path.join(ROOT, 'src', 'lab', 'shell.js'),
+  labPhone: path.join(ROOT, 'src', 'lab', 'phone.js'),
+  labPhoneCss: path.join(ROOT, 'src', 'lab', 'phone.css'),
   labFeed: path.join(ROOT, 'src', 'lab', 'feed.js'),
   labMemo: path.join(ROOT, 'src', 'lab', 'memo.js'),
   labRequests: path.join(ROOT, 'src', 'lab', 'requests.js'),
@@ -119,8 +121,8 @@ export function buildLab({ shell = false, tabs = '', signIn = '' } = {}) {
   let t = build((k, text) => (LAB_JS[k] ? svgDark(recolour(text)) : recolour(text))).tracker;
   t = recolour(t).replace(/<style>([\s\S]*?)<\/style>/g, (all, css) => `<style>${cssDark(css)}</style>`);
   // the lab styles must come after the page's own, which sit in the body
-  t = t.replace(/(<div id="modal-root"><\/div>)/, (m) => `<style>${read(F.labCss)}</style>\n${m}`);
-  t = t.replace(/<body>/, () => `<body class="lab-ed${shell ? ' lab-shell' : ' lab-embed'}">\n<script>${read(F.labTheme)}</script>\n<script>${read(F.labShell).replace('__TABS__', tabs)}</script>`);
+  t = t.replace(/(<div id="modal-root"><\/div>)/, (m) => `<style>${read(F.labCss)}\n${read(F.labPhoneCss)}</style>\n${m}`);
+  t = t.replace(/<body>/, () => `<body class="lab-ed${shell ? ' lab-shell' : ' lab-embed'}">\n<script>${read(F.labTheme)}</script>\n<script>${read(F.labShell).replace('__TABS__', tabs)}\n${read(F.labPhone)}</script>`);
   if (signIn === 'demo') {
     const js = `${read(F.labLogin)}\n${read(F.labLoginDemo)}`.split('__LOGO__').join(fs.readFileSync(F.logo).toString('base64')).replace('__STACK__', () => read(F.stack));
     t = t.replace(/(<body[^>]*>\n<script>[\s\S]*?<\/script>\n<script>[\s\S]*?<\/script>)/, (m) => `${m}\n<style>${read(F.labLoginCss)}</style>\n<script>{\n${js}\n}</script>`);
@@ -132,7 +134,7 @@ export function buildLab({ shell = false, tabs = '', signIn = '' } = {}) {
 export function labSignInPage(base, c = {}) {
   const js = read(F.labLogin).split('__LOGO__').join(fs.readFileSync(F.logo).toString('base64')).replace('__STACK__', () => read(F.stack));
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Sign in · Material Evaluation</title>
-<style>${read(F.labCss)}\n${read(F.labLoginCss)}</style></head><body class="lab-ed lab-embed sgn-page"><script>${read(F.labTheme)}</script>
+<style>${read(F.labCss)}\n${read(F.labPhoneCss)}\n${read(F.labLoginCss)}</style></head><body class="lab-ed lab-embed sgn-page"><script>${read(F.labTheme)}\n${read(F.labPhone)}</script>
 <button type="button" class="lx-theme">🌓</button><main id="sgn-main"></main>
 <script>window.__NME_BASE__=${inScript(base)};window.__NME_SIGNIN__=${inScript(c)};document.querySelector('.lx-theme').addEventListener('click',()=>window.__LX_THEME__.flip());window.__LX_THEME__.paint();</script>
 <script>{\n${js}\n${read(F.labLoginLive)}\n}</script></body></html>`;

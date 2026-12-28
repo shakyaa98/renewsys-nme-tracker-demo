@@ -32,6 +32,10 @@ The code was written with Claude, Anthropic's AI assistant, to my requirements.
 
 ![NPD programmes, with sample data](docs/images/npd.png)
 
+On a phone the sections move to a bar at the bottom, charts are drawn for the screen's width and tables become cards:
+
+<img src="docs/images/phone.png" alt="Three phone screens with sample data" width="760">
+
 ## How it is built
 
 - One Node.js server without any npm packages, and one page in plain JavaScript, HTML and CSS

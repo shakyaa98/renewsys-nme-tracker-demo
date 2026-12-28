@@ -102,7 +102,7 @@ function dctmPanel() {
       <div class="dck"><span>Production days</span><b>${A.days.size}</b><small>${lineDays.length} line-days · ${A.pp.size} PP</small></div>
       <div class="dck"><span title="${esc(DC_METRIC[DC.metric][0])} of one line on one day">Lowest · highest line-day</span><b class="sm">${best ? pctS(best.v) : '–'} · ${worst ? pctS(worst.v) : '–'}</b><small>${best ? `${best.l} ${dcD(best.d)} · ${worst.l} ${dcD(worst.d)}` : ''}</small></div></div>`;
   return `${head}${kpis}
-    <div class="dc-chart"><h4>${esc(DC_METRIC[DC.metric][0])} by ${DC_WIN[DC.win].toLowerCase()} <small>${dcDY(DC.from)} – ${dcDY(DC.to)} · weighted by modules tested · dashed: average for the range${DC.win !== 'day' ? ' · click a bar to zoom in' : ''}</small></h4>${dcBars(sel, lines)}</div>
+    <div class="dc-chart"><h4>${esc(DC_METRIC[DC.metric][0])} by ${DC_WIN[DC.win].toLowerCase()} <small>${dcDY(DC.from)} – ${dcDY(DC.to)} · weighted by modules tested · dashed: average for the range${DC.win !== 'day' ? ` · ${vizW(1100) < 700 ? 'tap' : 'click'} a bar to zoom in` : ''}</small></h4>${dcBars(sel, lines)}</div>
     <div class="dc-chart"><h4>How the line-days spread <small>${esc(DC_METRIC[DC.metric][0])} of each line on each day, in steps of 0.25 % · stacked by line</small></h4>${dcHist(lineDays, lines, A[DC.metric])}</div>
     ${dcTable(sel, lines)}</div>`;
 }
@@ -113,13 +113,14 @@ function dcLineDays(rows) {
 }
 function dcBars(sel, lines) {
   const wins = dcWindows(DC.from, DC.to, DC.win), keyOf = (r) => dcKey(r.d, DC.win);
-  const strips = [...(lines.length > 1 ? [['ALL', 'All selected lines', DC_TOTAL, 132]] : []), ...lines.map((l) => [l, l, PC_COL[l], lines.length > 1 ? 78 : 132])];
+  const W = vizW(1100), nar = W < 700;
+  const strips = [...(lines.length > 1 ? [['ALL', nar ? 'All lines' : 'All selected lines', DC_TOTAL, nar ? 112 : 132]] : []), ...lines.map((l) => [l, l, PC_COL[l], lines.length > 1 ? 78 : 132])];
   const cell = new Map(); // `${strip}|${win}` → agg
   strips.forEach(([s]) => { const rs = s === 'ALL' ? sel : sel.filter((r) => r.l === s); const g = new Map(); rs.forEach((r) => { const k = keyOf(r); (g.get(k) || g.set(k, []).get(k)).push(r); }); g.forEach((v, k) => cell.set(`${s}|${k}`, dcAgg(v))); });
   const val = (s, w) => { const a = cell.get(`${s}|${w}`); return a ? a[DC.metric] : null; };
   const vs = [...cell.values()].map((a) => a[DC.metric]).filter(Number.isFinite);
   const vmin = Math.min(0, ...vs), vmax = Math.max(0.001, ...vs), tk = ticksOf(vmin, vmax, 3), ylo = Math.min(vmin, tk.out[0]), yhi = Math.max(vmax, tk.out[tk.out.length - 1]);
-  const W = 1100, ml = 60, mr = 78, gapS = 16, top = 8, axis = 30, pw = W - ml - mr, band = pw / wins.length;
+  const ml = nar ? 42 : 60, mr = nar ? 4 : 78, gapS = 16, top = 8, axis = 30, pw = W - ml - mr, band = pw / wins.length;
   const bw = Math.max(1, band - (band > 8 ? 3 : band > 4 ? 1.5 : band > 2.5 ? 0.6 : 0));
   let y0 = top - 4, g = '';
   const months = DC.win === 'day' || DC.win === 'week' || DC.win === 'half';
@@ -135,17 +136,17 @@ function dcBars(sel, lines) {
       const x = ml + band * i + (band - bw) / 2, yv = Y(v), y1 = Math.min(yv, base), hh = Math.max(0.8, Math.abs(base - yv)), r = bw >= 5 ? 2 : 0;
       g += `<rect x="${x.toFixed(2)}" y="${y1.toFixed(2)}" width="${bw.toFixed(2)}" height="${hh.toFixed(2)}" rx="${r}" fill="${col}"${s === 'ALL' ? ' fill-opacity=".9"' : ''}/>`;
     });
-    if (Number.isFinite(avg)) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="#0B1F2A" stroke-width="1.2" stroke-dasharray="5 4" opacity=".55"/><text x="${W - mr + 8}" y="${(Y(avg) + 4).toFixed(1)}" font-size="11.5" font-weight="700" fill="var(--ink)">${pctS(avg)}</text>`;
-    g += `<circle cx="${ml + 5}" cy="${y0 - 9}" r="4.5" fill="${col}"/><text x="${ml + 15}" y="${y0 - 5}" font-size="12" fill="var(--c-axis)"><tspan font-weight="700" fill="var(--ink)">${esc(label)}</tspan>${Number.isFinite(avg) ? `<tspan dx="10">average ${pctS(avg)}${DC.metric === 'loss' ? ` · CTM ${pctS(1 - avg)}` : ''} · ${nIN(dcAgg(rs).q)} modules</tspan>` : ''}</text>`;
+    if (Number.isFinite(avg)) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" stroke="#0B1F2A" stroke-width="1.2" stroke-dasharray="5 4" opacity=".55"/>${nar ? '' : `<text x="${W - mr + 8}" y="${(Y(avg) + 4).toFixed(1)}" font-size="11.5" font-weight="700" fill="var(--ink)">${pctS(avg)}</text>`}`;
+    g += `<circle cx="${ml + 5}" cy="${y0 - 9}" r="4.5" fill="${col}"/><text x="${ml + 15}" y="${y0 - 5}" font-size="12" fill="var(--c-axis)"><tspan font-weight="700" fill="var(--ink)">${esc(label)}</tspan>${Number.isFinite(avg) ? `<tspan dx="10">average ${pctS(avg)}${DC.metric === 'loss' ? ` · CTM ${pctS(1 - avg)}` : ''}${nar ? '' : ` · ${nIN(dcAgg(rs).q)} modules`}</tspan>` : ''}</text>`;
     y0 += h + gapS;
   });
   const yEnd = y0 - gapS;
   // x axis: month starts for short windows, else every k-th window
-  const every = Math.max(1, Math.ceil(wins.length / 13));
+  const every = Math.max(1, Math.ceil(wins.length / (nar ? 5 : 13))); let mon = 0;
   wins.forEach((w, i) => {
     const [a] = dcSpan(w, DC.win), x = ml + band * i, newMonth = i === 0 || dcSpan(wins[i - 1], DC.win)[0].slice(0, 7) !== a.slice(0, 7);
     if (months && newMonth && i > 0) g = `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top}" y2="${yEnd + 6}" stroke="var(--c-axis)" stroke-opacity=".25"/>` + g;
-    const show = DC.win === 'day' ? (wins.length <= 35 ? i % Math.max(1, Math.ceil(wins.length / 12)) === 0 : newMonth) : DC.win === 'month' ? true : i % every === 0;
+    const show = DC.win === 'day' ? (wins.length <= 35 ? i % Math.max(1, Math.ceil(wins.length / (nar ? 5 : 12))) === 0 : newMonth && (!nar || mon++ % 2 === 0)) : DC.win === 'month' && !nar ? true : i % every === 0;
     if (show) g += `<text x="${(DC.win === 'day' && wins.length > 35 ? x + 2 : x + band / 2).toFixed(1)}" y="${yEnd + 20}" text-anchor="${DC.win === 'day' && wins.length > 35 ? 'start' : 'middle'}" font-size="11" fill="var(--c-axis)">${esc(DC.win === 'day' && wins.length > 35 ? monLabel(a.slice(0, 7)) : dcLabel(w, DC.win, true))}</text>`;
   });
   // one hover / click target per window, across every strip
@@ -163,7 +164,7 @@ function dcHist(lineDays, lines, avg) {
   const cnt = Array.from({ length: nb }, () => Object.fromEntries(lines.map((l) => [l, 0])));
   lineDays.forEach((x) => { const i = Math.min(nb - 1, Math.max(0, Math.floor(x.v / step - b0))); if (cnt[i][x.l] != null) cnt[i][x.l]++; });
   const tot = cnt.map((c) => lines.reduce((a, l) => a + c[l], 0)), ymax = Math.max(1, ...tot), tk = ticksOf(0, ymax, 4), yhi = Math.max(ymax, tk.out[tk.out.length - 1]);
-  const W = 1100, H = 230, ml = 60, mr = 78, mt = 12, mb = 30, pw = W - ml - mr, ph = H - mt - mb, band = pw / nb, bw = Math.max(2, band - (band > 10 ? 4 : 2));
+  const W = vizW(1100), nar = W < 700, H = nar ? 220 : 230, ml = nar ? 28 : 60, mr = nar ? 18 : 78, mt = 12, mb = 30, pw = W - ml - mr, ph = H - mt - mb, band = pw / nb, bw = Math.max(2, band - (band > 10 ? 4 : 2));
   const Y = (v) => mt + ph - (v / yhi) * ph, X = (v) => ml + ((v / step - b0) / nb) * pw;
   let g = tk.out.map((v) => `<line x1="${ml}" x2="${W - mr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--c-grid)"/><text x="${ml - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--c-axis)">${v}</text>`).join('');
   cnt.forEach((c, i) => {
@@ -172,9 +173,9 @@ function dcHist(lineDays, lines, avg) {
     const a = (b0 + i) * step, b = a + step;
     g += `<rect class="hit" x="${(ml + band * i).toFixed(2)}" y="${mt}" width="${band.toFixed(2)}" height="${ph}" ${tipAttr([`${(a * 100).toFixed(2)} – ${(b * 100).toFixed(2)} %`, ...lines.map((l) => `${l}: ${c[l]} line-day${c[l] === 1 ? '' : 's'}`), `Total: ${tot[i]}`])}/>`;
   });
-  const every = Math.max(1, Math.ceil(nb / 14));
+  const every = Math.max(1, Math.ceil(nb / (nar ? 5 : 14)));
   for (let i = 0; i <= nb; i += every) g += `<text x="${(ml + band * i).toFixed(1)}" y="${H - mb + 18}" text-anchor="middle" font-size="11" fill="var(--c-axis)">${(((b0 + i) * step) * 100).toFixed(2).replace(/0$/, '')}%</text>`;
-  if (Number.isFinite(avg)) { const x = X(avg); g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${mt}" y2="${mt + ph}" stroke="#0B1F2A" stroke-width="1.2" stroke-dasharray="5 4" opacity=".6"/><text x="${(x + 6).toFixed(1)}" y="${mt + 12}" font-size="11.5" font-weight="700" fill="var(--ink)">average ${pctS(avg)}</text>`; }
+  if (Number.isFinite(avg)) { const x = X(avg); g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${mt}" y2="${mt + ph}" stroke="#0B1F2A" stroke-width="1.2" stroke-dasharray="5 4" opacity=".6"/><text x="${(nar && x > W - 130 ? x - 6 : x + 6).toFixed(1)}"${nar && x > W - 130 ? ' text-anchor="end"' : ''} y="${mt + 12}" font-size="11.5" font-weight="700" fill="var(--ink)">average ${pctS(avg)}</text>`; }
   const legend = `<div class="dc-legend">${lines.map((l) => `<span><i style="background:${PC_COL[l]}"></i>${l}</span>`).join('')}<span class="dc-yl">bars: number of line-days</span></div>`;
   return `${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Distribution of daily ${DC_METRIC[DC.metric][0].toLowerCase()} for ${lines.join(', ')}`)}">${g}</svg>`;
 }
